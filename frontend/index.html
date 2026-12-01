@@ -3,227 +3,110 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Movies API — Panel CRUD con JWT</title>
+  <title>Peliculas - FastAPI</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <div class="brand">
-        <span class="brand-icon" aria-hidden="true">🎬</span>
-        <div>
-          <h1>Movies API</h1>
-          <p class="subtitle">Cliente web con autenticación JWT y CRUD</p>
-        </div>
-      </div>
-
-      <form id="apiUrlForm" class="api-bar">
-        <label for="apiUrlInput">URL API</label>
-        <input
-          id="apiUrlInput"
-          type="url"
-          placeholder="https://tu-api.onrender.com"
-          required
-        />
-        <button type="submit" class="btn btn-secondary btn-sm">Guardar</button>
-        <a id="docsLink" href="https://fastapi-4cqk.onrender.com/docs" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">
-          /docs ↗
-        </a>
-      </form>
-    </div>
-  </header>
-
-  <main class="container main-content">
-    <!-- Sección de Login -->
-    <section id="authSection" class="card auth-card">
-      <div class="card-header">
-        <h2>Iniciar sesión</h2>
-        <span class="badge badge-muted">JWT Bearer</span>
-      </div>
-      <p class="helper-text">
-        Inicia sesión para obtener tu token JWT y acceder a los endpoints protegidos de películas.
+  <div class="contenedor">
+    <header>
+      <h1>Peliculas - FastAPI</h1>
+      <p>
+        API: <a href="https://fastapi-4cqk.onrender.com/docs" target="_blank">Ver documentacion (/docs)</a>
       </p>
+    </header>
 
-      <form id="loginForm" class="form-grid">
-        <div class="field">
-          <label for="emailInput">Correo electrónico</label>
-          <input
-            id="emailInput"
-            type="email"
-            placeholder="correo@ejemplo.com"
-            autocomplete="username"
-            required
-          />
-        </div>
+    <p id="mensaje" class="mensaje"></p>
 
-        <div class="field">
-          <label for="passwordInput">Contraseña</label>
-          <input
-            id="passwordInput"
-            type="password"
-            placeholder="••••••••"
-            autocomplete="current-password"
-            required
-          />
-        </div>
+    <!-- Login -->
+    <section id="seccion-login" class="caja">
+      <h2>Iniciar sesion</h2>
+      <form id="form-login">
+        <label for="email">Correo:</label>
+        <input type="email" id="email" required />
 
-        <div class="form-actions">
-          <button type="submit" id="loginBtn" class="btn btn-primary">
-            Iniciar sesión
-          </button>
-        </div>
+        <label for="password">Contrasena:</label>
+        <input type="password" id="password" required />
+
+        <button type="submit">Entrar</button>
       </form>
     </section>
 
-    <!-- Sección del Panel CRUD (visible tras login) -->
-    <section id="appSection" class="app-section hidden">
-      <!-- Barra de sesión activa -->
-      <div class="session-bar card">
-        <div class="session-info">
-          <span class="status-dot"></span>
-          <span>Sesión activa con JWT:</span>
-          <code id="tokenPreview" class="token-preview"></code>
-        </div>
-        <button id="logoutBtn" type="button" class="btn btn-danger btn-sm">
-          Cerrar sesión
-        </button>
+    <!-- CRUD -->
+    <section id="seccion-crud" class="oculto">
+      <div class="barra-sesion">
+        <span>Sesion activa (JWT)</span>
+        <button id="btn-logout" type="button" class="btn-secundario">Cerrar sesion</button>
       </div>
 
-      <div class="workspace-grid">
-        <!-- Formulario Crear / Editar -->
-        <aside class="card form-card">
-          <div class="card-header">
-            <h2 id="formTitle">Nueva película</h2>
-            <span id="editingBadge" class="badge badge-accent hidden">Editando</span>
-          </div>
+      <!-- Formulario crear / editar -->
+      <div class="caja">
+        <h2 id="titulo-form">Agregar pelicula</h2>
+        <form id="form-pelicula">
+          <input type="hidden" id="pelicula-id" />
 
-          <form id="movieForm" class="form-grid">
-            <input type="hidden" id="movieIdInput" />
+          <label for="title">Titulo (5 a 60 caracteres):</label>
+          <input type="text" id="title" minlength="5" maxlength="60" required />
 
-            <div class="field">
-              <label for="titleInput">Título <small>(5 a 60 caracteres)</small></label>
-              <input
-                id="titleInput"
-                type="text"
-                minlength="5"
-                maxlength="60"
-                placeholder="Ej. Interstellar"
-                required
-              />
+          <label for="overview">Descripcion (15 a 60 caracteres):</label>
+          <textarea id="overview" rows="2" minlength="15" maxlength="60" required></textarea>
+
+          <div class="fila">
+            <div>
+              <label for="year">Anio:</label>
+              <input type="number" id="year" value="2024" required />
             </div>
-
-            <div class="field">
-              <label for="overviewInput">Descripción <small>(15 a 60 caracteres)</small></label>
-              <textarea
-                id="overviewInput"
-                rows="3"
-                minlength="15"
-                maxlength="60"
-                placeholder="Ej. Exploradores viajan por un agujero de gusano."
-                required
-              ></textarea>
+            <div>
+              <label for="rating">Calificacion (1 a 10):</label>
+              <input type="number" id="rating" min="1" max="10" step="0.1" value="8" required />
             </div>
-
-            <div class="field-row">
-              <div class="field">
-                <label for="yearInput">Año</label>
-                <input
-                  id="yearInput"
-                  type="number"
-                  min="1888"
-                  max="2100"
-                  value="2024"
-                  required
-                />
-              </div>
-
-              <div class="field">
-                <label for="ratingInput">Calificación <small>(1 a 10)</small></label>
-                <input
-                  id="ratingInput"
-                  type="number"
-                  min="1"
-                  max="10"
-                  step="0.1"
-                  value="8.5"
-                  required
-                />
-              </div>
-            </div>
-
-            <div class="field">
-              <label for="categoryInput">Categoría <small>(3 a 15 caracteres)</small></label>
-              <input
-                id="categoryInput"
-                type="text"
-                minlength="3"
-                maxlength="15"
-                placeholder="Ej. Accion"
-                required
-              />
-            </div>
-
-            <div class="form-actions">
-              <button type="submit" id="saveMovieBtn" class="btn btn-primary">
-                Guardar película
-              </button>
-              <button type="button" id="cancelEditBtn" class="btn btn-secondary hidden">
-                Cancelar
-              </button>
-            </div>
-          </form>
-        </aside>
-
-        <!-- Listado y Filtros -->
-        <div class="list-column">
-          <div class="card toolbar-card">
-            <div class="toolbar-row">
-              <form id="filterCategoryForm" class="inline-form">
-                <input
-                  id="filterCategoryInput"
-                  type="text"
-                  minlength="3"
-                  maxlength="15"
-                  placeholder="Filtrar por categoría..."
-                  required
-                />
-                <button type="submit" class="btn btn-secondary btn-sm">Filtrar</button>
-              </form>
-
-              <form id="searchIdForm" class="inline-form">
-                <input
-                  id="searchIdInput"
-                  type="number"
-                  min="1"
-                  max="100"
-                  placeholder="ID (1-100)"
-                  required
-                />
-                <button type="submit" class="btn btn-secondary btn-sm">Buscar ID</button>
-              </form>
-
-              <button id="reloadAllBtn" type="button" class="btn btn-ghost btn-sm">
-                Ver todas
-              </button>
+            <div>
+              <label for="category">Categoria (3 a 15 caracteres):</label>
+              <input type="text" id="category" minlength="3" maxlength="15" required />
             </div>
           </div>
 
-          <div class="card list-card">
-            <div class="card-header">
-              <h2>Catálogo de películas</h2>
-              <span id="moviesCount" class="badge badge-muted">0 registros</span>
-            </div>
-
-            <div id="moviesContainer" class="movies-grid">
-              <!-- Tarjetas generadas dinámicamente -->
-            </div>
+          <div class="botones-form">
+            <button type="submit" id="btn-guardar">Guardar</button>
+            <button type="button" id="btn-cancelar" class="btn-secundario oculto">Cancelar</button>
           </div>
-        </div>
+        </form>
+      </div>
+
+      <!-- Filtros -->
+      <div class="caja filtros">
+        <form id="form-categoria">
+          <input type="text" id="filtro-categoria" placeholder="Categoria" minlength="3" maxlength="15" required />
+          <button type="submit" class="btn-secundario">Filtrar categoria</button>
+        </form>
+
+        <form id="form-id">
+          <input type="number" id="filtro-id" placeholder="ID" min="1" max="100" required />
+          <button type="submit" class="btn-secundario">Buscar por ID</button>
+        </form>
+
+        <button type="button" id="btn-todas" class="btn-secundario">Ver todas</button>
+      </div>
+
+      <!-- Tabla de peliculas -->
+      <div class="caja">
+        <h2>Lista de peliculas</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Titulo</th>
+              <th>Descripcion</th>
+              <th>Anio</th>
+              <th>Calif.</th>
+              <th>Categoria</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-peliculas"></tbody>
+        </table>
       </div>
     </section>
-  </main>
-
-  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
 
   <script src="app.js"></script>
 </body>
