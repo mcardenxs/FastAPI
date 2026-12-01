@@ -3,7 +3,7 @@ const STORAGE_KEYS = {
   token: 'movies_api_jwt',
 };
 
-const DEFAULT_API_URL = 'http://127.0.0.1:8000';
+const DEFAULT_API_URL = 'https://fastapi-4cqk.onrender.com';
 
 // Estado en memoria
 let apiUrl = normalizeUrl(localStorage.getItem(STORAGE_KEYS.apiUrl) || DEFAULT_API_URL);
