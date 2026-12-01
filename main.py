@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Body, Path, Query, Request, HTTPException, Depends
-from fastapi.responses import HTMLResponse,JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 from typing import Optional
 from user_jwt import createToken, validateToken
@@ -7,6 +8,7 @@ from fastapi.security import HTTPBearer
 from bd.database import Session, engine, Base
 from models.movie import Movie as ModelMovie
 from fastapi.encoders import jsonable_encoder
+import jwt
 
 app = FastAPI(
     title='Aprendiendo FastAPI',
@@ -14,13 +16,24 @@ app = FastAPI(
     version='0.0.1'
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 Base.metadata.create_all(bind=engine)
 
 class BearerJWT(HTTPBearer):
     async def __call__(self, request: Request):
         auth = await super().__call__(request)
-        data = validateToken(auth.credentials)
-        if data['email'] != 'marcosmagana417@gmail.com':
+        try:
+            data = validateToken(auth.credentials)
+        except jwt.PyJWTError:
+            raise HTTPException(status_code=401, detail='Token invalido o expirado')
+        if data.get('email') != 'marcosmagana417@gmail.com':
             raise HTTPException(status_code=403, detail='Credenciales incorrectas')
 
 class User(BaseModel):
@@ -33,14 +46,14 @@ class Movie(BaseModel):
     overview: str = Field(default='Descripcion de la pelicula', min_length=15, max_length=60)
     year: int = Field(default=2023)
     rating: float = Field(ge=1, le=10)
-    category: str = Field(min_length=3, max_length=15, default='Aqui va la categoria')
+    category: str = Field(min_length=3, max_length=15, default='Accion')
 
 @app.post('/login', tags=['authentication'])
 def login(user: User):
     if user.email == 'marcosmagana417@gmail.com' and user.password == '123':
         token: str = createToken(user.model_dump())
-        print(token)
-        return JSONResponse(content=token)
+        return JSONResponse(status_code=200, content=token)
+    raise HTTPException(status_code=401, detail='Credenciales incorrectas')
 
 @app.get("/", tags=['inicio'])
 def read_root():
@@ -81,10 +94,11 @@ def get_movies_by_category(category: str = Query(min_length=3, max_length=15)):
 def create_movie(movie: Movie):
     db = Session()
     try:
-        newMovie = ModelMovie(**movie.model_dump())
+        newMovie = ModelMovie(**movie.model_dump(exclude={'id'}))
         db.add(newMovie)
         db.commit()
-        return JSONResponse(status_code=201, content={'message': 'Se ha cargado una nueva pelicula', 'movie': [movie.model_dump()]})
+        db.refresh(newMovie)
+        return JSONResponse(status_code=201, content={'message': 'Se ha cargado una nueva pelicula', 'movie': jsonable_encoder(newMovie)})
     finally:
         db.close()
 
@@ -101,7 +115,8 @@ def update_movie(id: int, movie: Movie):
         data.rating = movie.rating
         data.category = movie.category
         db.commit()
-        return JSONResponse(status_code=200, content={'message': 'Pelicula modificada correctamente'})
+        db.refresh(data)
+        return JSONResponse(status_code=200, content={'message': 'Pelicula modificada correctamente', 'movie': jsonable_encoder(data)})
     finally:
         db.close()
 
